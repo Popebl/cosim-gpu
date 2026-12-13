@@ -53,7 +53,7 @@ def build(recipe, output, jobs, arguments, targets):
     if not stamp.exists():
         if qemu.exists() or ttsim.exists():
             raise ValueError("incomplete source staging; use a fresh output")
-        shutil.copytree(recipe.source, qemu,
+        shutil.copytree(recipe.source, qemu, symlinks=True,
                         ignore=shutil.ignore_patterns(".git"))
         ttsim.mkdir()
         with tarfile.open(archive) as tar:
