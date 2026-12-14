@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the TTSim runtime's relocatable library and dependency contract."""
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,7 +15,7 @@ from unittest.mock import patch
 
 from resources.simulators.recipe import load_recipe
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 DIRECTORY = ROOT / "resources/simulators/ttsim"
 
 
@@ -59,10 +58,6 @@ class TTSimRecipeTests(unittest.TestCase):
             self.assertEqual(set(recipe.artifact_paths(output)),
                              {recipe.binary, "libttsim.so"})
 
-    @unittest.skipUnless(
-        (ROOT / "build/ttsim/x86_64/Release/qemu-system-x86_64").is_file(),
-        "run just build-simulator ttsim",
-    )
     def test_real_device_starts_from_relocated_artifacts(self):
         recipe = load_recipe(ROOT, "ttsim")
         output = (ROOT / recipe.output()).resolve()
@@ -103,15 +98,6 @@ class TTSimRecipeTests(unittest.TestCase):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=10)
-
-    def test_reject_modified_download_cache(self):
-        download = runpy.run_path(str(DIRECTORY / "build.py"))["download"]
-        with tempfile.TemporaryDirectory() as directory:
-            archive = Path(directory) / "archive"
-            archive.write_bytes(b"modified")
-            spec = {"sha256": hashlib.sha256(b"expected").hexdigest()}
-            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
-                download(spec, archive)
 
 
 if __name__ == "__main__":

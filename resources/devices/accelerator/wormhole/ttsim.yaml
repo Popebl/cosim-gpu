@@ -8,6 +8,11 @@ recipe:
   runtime:
     command: |
       {{ [entry, "--model-config", config, "--vfio-socket", socket] | tojson }}
+  checks:
+    sources:
+      - resources/devices/accelerator/wormhole/check_ttsim.py
+    commands:
+      - [python3, -m, unittest, resources/devices/accelerator/wormhole/check_ttsim.py, -v]
   defaults:
     memory_regions: []
   requirements:

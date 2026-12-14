@@ -12,12 +12,11 @@ Runtime path
 QEMU loads ``libttsim.so`` and exports one Wormhole PCI device over vfio-user.
 The guest uses the official tt-kmd driver; the simulator library runs on the Host.
 
-The simulator recipe is in ``resources/simulators/ttsim/``. Its primary source
-is the pinned project QEMU submodule. ``dependencies.toml`` pins TTSim and the
-upstream PCI model by revision and SHA-256; this file and the adaptation patches
-are included in the build cache identity. Device QEMU uses a private source copy;
-the common QEMU checkout receives no TT patches. The runtime artifact explicitly
-contains ``libttsim.so`` and preserves relative paths for private QEMU libraries.
+The simulator recipe pins two upstream Git submodules. The primary source
+``third_party/ttsim`` supplies the Wormhole library. The extra source
+``third_party/ttsim-qemu`` provides QEMU with the PCI model already integrated.
+Both revisions participate in cache selection and regression provenance.
+The device process builds out of tree and ships with its private libraries.
 The entry point locates the library through ``COSIM_SIMULATOR_BINARY``, without
 a source checkout or a fixed working directory. The launcher checks both the
 launch log marker and vfio-user socket; the marker alone is not a compute result.
@@ -36,6 +35,7 @@ The common CI discovers dependencies through the ``ubuntu-wormhole`` profile.
    just build-simulator qemu 3
    just build-simulator ttsim 3
    just build-cosim
+   just test-regression-models ubuntu-wormhole
    just build-guest-image ubuntu/24.04/x86_64/tt-kmd/2.13.1-pre
    just test-regression build/wormhole-001 \
        build/images/ubuntu/24.04/x86_64/tt-kmd/2.13.1-pre ubuntu-wormhole
@@ -52,20 +52,17 @@ requires successful execution and session cleanup.
 Boundaries and dependencies
 ---------------------------
 
-This recipe selects one Wormhole chip. The PCI adaptation preserves upstream BAR
-sizes and prefetchable attributes. BAR2 is the model's fixed 1 MiB; BAR0 and BAR4
+This recipe selects one Wormhole chip. BAR2 is the model's fixed 1 MiB; BAR0 and BAR4
 are 512 MiB and 32 MiB. TT-Metalium, TTNN, Tensix tensor execution, multiple chips
 and DMA stress are not covered. A BRISC integer result does not validate the full
 floating-point model, performance or cycle accuracy.
 
-The recipe explicitly selects ``--host-march=x86-64-v2`` for the validation Host
+A recipe-local compiler wrapper selects ``-march=x86-64-v2`` for the validation Host
 without AVX2. Upstream defaults to x86-64-v3 and its floating-point contract
 requires hardware FMA. Consequently, the v2 result is limited to the BRISC integer
 path and must not be extrapolated to full floating-point workloads. Use a fresh
 output directory and revalidate when changing compiler targets or pinned inputs.
 
-Device QEMU and common QEMU are built separately to keep the backend artifact
-complete and the common source clean, at the cost of an additional QEMU build.
-Once the model adaptation reaches their common upstream, this duplication can
-be reduced. Initial builds download pinned inputs; cached downloads are also
-checksum-verified and corrupted inputs fail explicitly.
+The common vHost QEMU lacks the TTSim device, so a separate device build
+is still required. Both upstream checkouts remain unpatched. The model
+checks start the device from a relocated artifact before guest regression.
