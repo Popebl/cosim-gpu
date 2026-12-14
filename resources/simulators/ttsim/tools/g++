@@ -1,4 +1,0 @@
-#!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
-# Override upstream's v3 default for the integer-only Wormhole test.
-exec /usr/bin/g++ "$@" -march=x86-64-v2

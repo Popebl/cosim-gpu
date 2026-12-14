@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build the upstream Wormhole model and its vfio-user device process."""
 
-import os
 import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 
 from resources.simulators.recipe import output_shared_libraries
 
@@ -12,14 +13,18 @@ def build(recipe, output, jobs, arguments, targets):
     if arguments or targets != ["qemu-system-x86_64"]:
         raise ValueError("expected the x86_64 TTSim device target")
     qemu, = recipe.extra_sources
-    tools = recipe.directory / "tools"
-    subprocess.run([
-        "python3", "make.py", "--inherit-env",
-        "src/_out/release_wh/libttsim.so",
-    ], cwd=recipe.source, check=True,
-        env=dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}"))
-    shutil.copyfile(recipe.source / "src/_out/release_wh/libttsim.so",
-                    output / "libttsim.so")
+    # Upstream make.py always writes src/_out relative to its working tree.
+    with tempfile.TemporaryDirectory(dir=output, prefix="ttsim-") as work:
+        source = shutil.copytree(
+            recipe.source, Path(work) / "source", symlinks=True,
+            ignore=shutil.ignore_patterns(".git", "_out", "__pycache__"),
+        )
+        library = "src/_out/release_wh/libttsim.so"
+        subprocess.run(
+            ["python3", "make.py", "-j", str(jobs), library],
+            cwd=source, check=True,
+        )
+        shutil.copy2(source / library, output / "libttsim.so")
     qemu_build = output / "qemu-build"
     qemu_build.mkdir(exist_ok=True)
     if not (qemu_build / "build.ninja").exists():

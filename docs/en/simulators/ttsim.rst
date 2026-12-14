@@ -57,11 +57,9 @@ are 512 MiB and 32 MiB. TT-Metalium, TTNN, Tensix tensor execution, multiple chi
 and DMA stress are not covered. A BRISC integer result does not validate the full
 floating-point model, performance or cycle accuracy.
 
-A recipe-local compiler wrapper selects ``-march=x86-64-v2`` for the validation Host
-without AVX2. Upstream defaults to x86-64-v3 and its floating-point contract
-requires hardware FMA. Consequently, the v2 result is limited to the BRISC integer
-path and must not be extrapolated to full floating-point workloads. Use a fresh
-output directory and revalidate when changing compiler targets or pinned inputs.
+The library uses the upstream x86-64-v3 target, requiring AVX2 and FMA.
+The recipe runs make.py in a temporary source tree under the build output
+so that generated files stay out of the TTSim submodule.
 
 Wormhole sets ``pci.root_bus = true`` to attach directly to the Q35 root bus.
 This avoids a bridge window too large for the 32-bit PCI aperture when the

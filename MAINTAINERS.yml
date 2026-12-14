@@ -118,7 +118,8 @@
 "Accelerator Backend: Tenstorrent Wormhole":
   status: maintained
   maintainers:
-    - Popebl
+    - zevorn
+    - fengyuanyu1
   files:
     - resources/simulators/ttsim/
     - resources/devices/accelerator/wormhole/
