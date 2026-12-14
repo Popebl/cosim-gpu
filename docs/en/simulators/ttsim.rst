@@ -63,6 +63,11 @@ requires hardware FMA. Consequently, the v2 result is limited to the BRISC integ
 path and must not be extrapolated to full floating-point workloads. Use a fresh
 output directory and revalidate when changing compiler targets or pinned inputs.
 
+Wormhole sets ``pci.root_bus = true`` to attach directly to the Q35 root bus.
+This avoids a bridge window too large for the 32-bit PCI aperture when the
+upstream model exposes non-prefetchable BARs. Other devices default to a
+dedicated root port.
+
 The common vHost QEMU lacks the TTSim device, so a separate device build
 is still required. Both upstream checkouts remain unpatched. The model
 checks start the device from a relocated artifact before guest regression.
